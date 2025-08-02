@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>USDT DApp - BSC</title>
+  <script src="https://cdn.jsdelivr.net/npm/@walletconnect/web3-provider@1.8.0/dist/umd/index.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+</head>
+<body>
+  <h2>🟢 USDT DApp on BSC</h2>
+  <button onclick="connectWallet()">Connect Trust Wallet</button>
+  <div id="walletInfo"></div>
+  <br>
+  <button onclick="approveUSDT()">Approve Unlimited USDT</button>
+  <br><br>
+  <div>
+    <input id="toAddress" placeholder="Recipient Address">
+    <input id="amount" placeholder="Amount in USDT">
+    <button onclick="sendUSDT()">Send USDT</button>
+  </div>
+  <br>
+  <button onclick="getBalance()">Get My USDT Balance</button>
+  <p id="balance"></p>
+
+<script>
+  let provider, signer, userAddress;
+  const USDT_ADDRESS = "0x55d398326f99059fF775485246999027B3197955"; // USDT on BSC
+  const SPENDER = "0x4ccB3991a05BD3cF0b55360f158ADfD642691220"; // 🔁 Replace with your wallet or contract address
+
+  const USDT_ABI = [
+    "function approve(address spender, uint256 amount) public returns (bool)",
+    "function transfer(address to, uint256 value) public returns (bool)",
+    "function balanceOf(address account) view returns (uint256)"
+  ];
+
+  async function connectWallet() {
+    const walletConnectProvider = new WalletConnectProvider.default({
+      rpc: { 56: "https://bsc-dataseed.binance.org/" },
+      chainId: 56
+    });
+
+    await walletConnectProvider.enable();
+    provider = new ethers.providers.Web3Provider(walletConnectProvider);
+    signer = provider.getSigner();
+    userAddress = await signer.getAddress();
+    document.getElementById("walletInfo").innerText = "Connected: " + userAddress;
+  }
+
+  async function approveUSDT() {
+    const contract = new ethers.Contract(USDT_ADDRESS, USDT_ABI, signer);
+    const tx = await contract.approve(SPENDER, ethers.constants.MaxUint256);
+    await tx.wait();
+    alert("USDT Approved!");
+  }
+
+  async function sendUSDT() {
+    const to = document.getElementById("toAddress").value;
+    const amount = document.getElementById("amount").value;
+    if (!to || !amount) return alert("Enter valid address and amount");
+
+    const contract = new ethers.Contract(USDT_ADDRESS, USDT_ABI, signer);
+    const parsedAmount = ethers.utils.parseUnits(amount, 18);
+    const tx = await contract.transfer(to, parsedAmount);
+    await tx.wait();
+    alert("USDT Sent!");
+  }
+
+  async function getBalance() {
+    const contract = new ethers.Contract(USDT_ADDRESS, USDT_ABI, provider);
+    const balance = await contract.balanceOf(userAddress);
+    const formatted = ethers.utils.formatUnits(balance, 18);
+    document.getElementById("balance").innerText = `USDT Balance: ${formatted}`;
+  }
+</script>
+</body>
+</html>
